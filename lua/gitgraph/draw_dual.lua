@@ -126,8 +126,8 @@ local function apply_text_buffer_options(buf, win)
   end)
 end
 
--- Apply key mappings for both buffers
-local function apply_dual_buffer_mappings(graph_buf, text_buf, graph_data, hooks)
+-- Selection mappings capture the rows displayed by this particular draw.
+local function apply_selection_mappings(graph_buf, text_buf, graph_data, hooks)
   -- Function to get commit from current line
   local function get_current_commit()
     local current_win = vim.api.nvim_get_current_win()
@@ -160,7 +160,11 @@ local function apply_dual_buffer_mappings(graph_buf, text_buf, graph_data, hooks
         hooks.on_select_range_commit(from_commit, to_commit)
       end
     end, { buffer = buf, desc = 'select range of commits' })
+  end
+end
 
+local function apply_dual_buffer_mappings(graph_buf, text_buf)
+  for _, buf in ipairs({ graph_buf, text_buf }) do
     -- Add toggle for scroll synchronization
     vim.keymap.set('n', '<leader>gs', function()
       M.sync_scroll = not M.sync_scroll
@@ -251,6 +255,7 @@ function M.draw_content(config, options, args)
 
   -- Populate text buffer
   vim.api.nvim_buf_set_lines(M.text_buf, 0, #text_lines, false, text_lines)
+  apply_selection_mappings(M.graph_buf, M.text_buf, graph, config.hooks)
 
   -- Apply highlights asynchronously
   local function apply_highlights()
@@ -348,7 +353,7 @@ function M.draw(config, options, args)
   M.draw_content(config, options, args)
 
   -- Apply mappings
-  apply_dual_buffer_mappings(M.graph_buf, M.text_buf, M.graph, config.hooks)
+  apply_dual_buffer_mappings(M.graph_buf, M.text_buf)
 
   -- Set up scroll synchronization
   setup_scroll_sync()
